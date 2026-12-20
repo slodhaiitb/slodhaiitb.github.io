@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SLODHA Equipment Booking</title>
+  <style id="bootStyle">
+    body {
+      margin: 0;
+      font-family: Inter, Arial, sans-serif;
+      background: #f6f8fb;
+      color: #17202a;
+    }
+    .boot-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+    }
+    .boot-card {
+      background: #fff;
+      border: 1px solid #e3e7ec;
+      border-radius: 12px;
+      padding: 24px 28px;
+      max-width: 420px;
+      width: 100%;
+      box-shadow: 0 6px 24px rgba(15, 23, 42, .06);
+    }
+    .boot-err {
+      color: #b42318;
+      margin-top: 10px;
+      font-size: 13px;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <div id="appRoot">
+    <div class="boot-screen">
+      <div class="boot-card">
+        <div style="font-size:18px;font-weight:700">SLODHA Equipment Booking</div>
+        <div id="bootStatus" style="margin-top:8px;color:#667085;font-size:13px">Loading application…</div>
+        <div id="bootError" class="boot-err"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (async function boot() {
+      const API_URL = 'https://script.google.com/macros/s/AKfycbwvgPl79a4g7fPA6Sy6d86zydMhmNHrbPotIOYMdzfyfEOtvfoP2SBCUlYvwdbPgylRAA/exec';
+      window.BOOKING_API_URL = API_URL;
+
+      try {
+        if (!API_URL || API_URL.indexOf('PUT_') === 0) {
+          throw new Error('Set API_URL in index.html to your deployed Apps Script /exec URL.');
+        }
+
+        const res = await fetch(API_URL + '?mode=app', {
+          method: 'GET',
+          redirect: 'follow',
+          credentials: 'omit'
+        });
+
+        const payload = await res.json();
+        if (!payload || !payload.ok || !payload.data) {
+          throw new Error((payload && payload.error) || 'Failed to load application bundle.');
+        }
+
+        const styleEl = document.createElement('style');
+        styleEl.id = 'appStyles';
+        styleEl.textContent = payload.data.css || '';
+        document.head.appendChild(styleEl);
+
+        document.getElementById('appRoot').innerHTML = payload.data.html || '';
+
+        const scriptEl = document.createElement('script');
+        scriptEl.textContent = payload.data.js || '';
+        document.body.appendChild(scriptEl);
+      } catch (err) {
+        const statusEl = document.getElementById('bootStatus');
+        const errEl = document.getElementById('bootError');
+        if (statusEl) statusEl.textContent = 'Could not load the booking application.';
+        if (errEl) errEl.textContent = err && err.message ? err.message : String(err);
+      }
+    })();
+  </script>
+</body>
+</html>
