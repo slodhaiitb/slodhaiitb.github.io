@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SLODHA Equipment Booking</title>
+  <title>Loading…</title>
   <style id="bootStyle">
     body {
       margin: 0;
@@ -40,8 +40,8 @@
   <div id="appRoot">
     <div class="boot-screen">
       <div class="boot-card">
-        <div style="font-size:18px;font-weight:700">SLODHA Equipment Booking</div>
-        <div id="bootStatus" style="margin-top:8px;color:#667085;font-size:13px">Loading application…</div>
+        <div id="bootTitle" style="font-size:18px;font-weight:700">Loading…</div>
+        <div id="bootStatus" style="margin-top:8px;color:#667085;font-size:13px">Fetching application…</div>
         <div id="bootError" class="boot-err"></div>
       </div>
     </div>
@@ -49,23 +49,36 @@
 
   <script>
     (async function boot() {
-      const API_URL = 'https://script.google.com/macros/s/AKfycbwvgPl79a4g7fPA6Sy6d86zydMhmNHrbPotIOYMdzfyfEOtvfoP2SBCUlYvwdbPgylRAA/exec';
-      window.BOOKING_API_URL = API_URL;
+      const BOOT_CONFIG = {
+        API_URL: 'https://script.google.com/macros/s/AKfycbwvgPl79a4g7fPA6Sy6d86zydMhmNHrbPotIOYMdzfyfEOtvfoP2SBCUlYvwdbPgylRAA/exec',
+        BUNDLE_MODE: 'app',
+        PLACEHOLDER_PREFIX: 'PUT_'
+      };
+
+      window.BOOKING_API_URL = BOOT_CONFIG.API_URL;
 
       try {
-        if (!API_URL || API_URL.indexOf('PUT_') === 0) {
-          throw new Error('Set API_URL in index.html to your deployed Apps Script /exec URL.');
+        if (!BOOT_CONFIG.API_URL || BOOT_CONFIG.API_URL.indexOf(BOOT_CONFIG.PLACEHOLDER_PREFIX) === 0) {
+          throw new Error('Set BOOT_CONFIG.API_URL in index.html to your deployed Apps Script /exec URL.');
         }
 
-        const res = await fetch(API_URL + '?mode=app', {
-          method: 'GET',
-          redirect: 'follow',
-          credentials: 'omit'
-        });
+        const res = await fetch(
+          BOOT_CONFIG.API_URL + '?mode=' + encodeURIComponent(BOOT_CONFIG.BUNDLE_MODE),
+          {
+            method: 'GET',
+            redirect: 'follow',
+            credentials: 'omit'
+          }
+        );
 
         const payload = await res.json();
         if (!payload || !payload.ok || !payload.data) {
           throw new Error((payload && payload.error) || 'Failed to load application bundle.');
+        }
+
+        window.APP_CONFIG = payload.data.config || {};
+        if (window.APP_CONFIG.appName) {
+          document.title = window.APP_CONFIG.appName;
         }
 
         const styleEl = document.createElement('style');
@@ -79,9 +92,11 @@
         scriptEl.textContent = payload.data.js || '';
         document.body.appendChild(scriptEl);
       } catch (err) {
+        const titleEl = document.getElementById('bootTitle');
         const statusEl = document.getElementById('bootStatus');
         const errEl = document.getElementById('bootError');
-        if (statusEl) statusEl.textContent = 'Could not load the booking application.';
+        if (titleEl) titleEl.textContent = 'Load Error';
+        if (statusEl) statusEl.textContent = 'Could not load the application.';
         if (errEl) errEl.textContent = err && err.message ? err.message : String(err);
       }
     })();
